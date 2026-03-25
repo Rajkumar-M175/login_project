@@ -14,13 +14,16 @@ export const register = async (req, res) => {
 
     const hashedPassword = await hashPassword(password);
 
+    const isFirstUser = (await User.countDocuments()) === 0;
+    const userRole = isFirstUser ? "admin" : "employee";
+
     const user = await User.create({
       name,
       address,
       mobileNumber,
       email,
       password: hashedPassword,
-      role,
+      role: userRole,
     });
 
     res.status(201).json({ msg: "User registered successfully", user });
@@ -69,4 +72,16 @@ export const login = async (req, res) => {
 export const logout = (req, res) => {
   res.clearCookie("token");
   res.json({ msg: "Logged out successfully" });
+};
+/* GET CURRENT USER */
+export const getCurrentUser = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.userId).select("-password");
+    if (!user) {
+      return res.status(404).json({ msg: "User not found" });
+    }
+    res.json({ user });
+  } catch (error) {
+    res.status(500).json({ msg: error.message });
+  }
 };
